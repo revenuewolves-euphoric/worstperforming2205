@@ -1,0 +1,397 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EL Portfolio · Worst-Performer Pattern Analysis</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:ital,wght@0,300;0,400;0,600;0,700;1,400&family=Archivo:wght@400;500;600;700;800&family=Archivo+Narrow:wght@500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --ink:#16140f; --ink2:#3a352c; --muted:#8a8270; --line:#e2dcc d;
+  --line:#e4ded0; --paper:#f6f2e8; --paper2:#fbf9f2; --card:#ffffff;
+  --gold:#b8893b; --gold-d:#8a6422; --wolf:#1c1a16;
+  --crit:#b23a32; --price:#c27a1e; --owner:#3f7d9a; --soft:#9a7b2e; --rec:#5b7d4f;
+  --shadow:0 1px 2px rgba(30,25,15,.05),0 8px 30px rgba(30,25,15,.06);
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--paper);color:var(--ink);
+  font-family:"Archivo",system-ui,-apple-system,sans-serif;
+  font-size:15px;line-height:1.55;-webkit-font-smoothing:antialiased;}
+.wrap{max-width:1180px;margin:0 auto;padding:0 26px}
+h1,h2,h3{font-family:"Spectral",Georgia,serif;font-weight:600;letter-spacing:-.01em;line-height:1.12;margin:0}
+.mono{font-family:"IBM Plex Mono",ui-monospace,monospace}
+
+/* ---------- Header ---------- */
+header{background:var(--wolf);color:#f3ecdd;padding:54px 0 46px;position:relative;overflow:hidden}
+header::before{content:"";position:absolute;inset:0;
+  background:radial-gradient(900px 360px at 88% -40%,rgba(184,137,59,.28),transparent 60%);}
+header::after{content:"";position:absolute;left:0;right:0;bottom:0;height:3px;
+  background:linear-gradient(90deg,var(--gold),transparent 70%)}
+.brandrow{display:flex;justify-content:space-between;align-items:flex-start;gap:20px;flex-wrap:wrap}
+.kicker{font-family:"Archivo Narrow",sans-serif;text-transform:uppercase;letter-spacing:.28em;
+  font-size:11.5px;color:var(--gold);font-weight:700}
+header h1{font-size:clamp(30px,4.4vw,50px);color:#fbf7ee;margin:14px 0 0;max-width:18ch}
+header h1 em{font-style:italic;color:var(--gold)}
+.sub{color:#bcb29c;max-width:64ch;margin-top:16px;font-size:15.5px}
+.tagcol{text-align:right;font-family:"Archivo Narrow",sans-serif;font-size:12.5px;color:#cfc6b1;line-height:1.7}
+.tagcol b{color:#f3ecdd;font-weight:700;font-family:"Archivo",sans-serif}
+.wolfmark{font-family:"Spectral",serif;font-weight:700;font-size:18px;color:#f3ecdd;letter-spacing:.02em}
+.wolfmark span{color:var(--gold)}
+
+/* ---------- KPI band ---------- */
+.kpis{display:grid;grid-template-columns:repeat(5,1fr);gap:14px;margin:-30px 0 46px}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px 18px 16px;box-shadow:var(--shadow)}
+.kpi .n{font-family:"Spectral",serif;font-size:34px;font-weight:700;line-height:1;color:var(--ink)}
+.kpi .n small{font-size:16px;color:var(--muted);font-weight:400}
+.kpi .l{font-family:"Archivo Narrow",sans-serif;text-transform:uppercase;letter-spacing:.1em;
+  font-size:10.5px;color:var(--muted);margin-top:9px;font-weight:600;line-height:1.35}
+.kpi.flag .n{color:var(--crit)}
+
+/* ---------- Sections ---------- */
+section{margin:0 0 54px}
+.shead{display:flex;align-items:baseline;gap:14px;margin:0 0 6px;border-bottom:2px solid var(--ink);padding-bottom:10px}
+.shead .idx{font-family:"IBM Plex Mono",monospace;font-size:12px;color:var(--gold-d);font-weight:600}
+.shead h2{font-size:clamp(22px,2.6vw,30px)}
+.lead{color:var(--ink2);max-width:78ch;margin:16px 0 22px;font-size:15.5px}
+.lead strong{color:var(--ink)}
+
+/* ---------- Heatmap table ---------- */
+.tablewrap{overflow-x:auto;border:1px solid var(--line);border-radius:14px;background:var(--card);box-shadow:var(--shadow)}
+table.hm{border-collapse:collapse;width:100%;min-width:860px;font-size:13.5px}
+table.hm th{font-family:"Archivo Narrow",sans-serif;text-transform:uppercase;letter-spacing:.07em;
+  font-size:11px;color:var(--muted);font-weight:700;padding:14px 10px;text-align:center;border-bottom:1px solid var(--line);background:var(--paper2);position:sticky;top:0}
+table.hm th.l,table.hm td.l{text-align:left}
+table.hm td{padding:0;border-bottom:1px solid #efeada;vertical-align:middle}
+table.hm tr:last-child td{border-bottom:none}
+.lname{padding:11px 14px;min-width:230px}
+.lname b{font-weight:700;color:var(--ink);font-size:14px}
+.lname .meta{font-family:"Archivo Narrow",sans-serif;color:var(--muted);font-size:11.5px;margin-top:2px}
+.grp-pill{display:inline-block;font-family:"Archivo Narrow",sans-serif;font-size:10px;font-weight:700;
+  text-transform:uppercase;letter-spacing:.06em;padding:1px 7px;border-radius:20px;border:1px solid var(--line);color:var(--ink2);background:var(--paper2)}
+.cell{position:relative;width:78px;height:54px;display:flex;align-items:center;justify-content:center;
+  font-family:"IBM Plex Mono",monospace;font-weight:600;font-size:14px;margin:3px auto}
+.cell.r{border-radius:9px;color:#2a2519}
+.cell.empty{color:#cfc7b3;font-weight:400;background:repeating-linear-gradient(45deg,#faf7ee,#faf7ee 6px,#f3eee0 6px,#f3eee0 7px);border-radius:9px}
+.cell .blk{position:absolute;bottom:3px;right:4px;font-family:"Archivo Narrow",sans-serif;
+  font-size:9px;font-weight:700;color:rgba(20,17,10,.62);letter-spacing:.02em}
+.cell .own-bar{position:absolute;left:4px;right:4px;bottom:2px;height:3px;border-radius:2px;background:rgba(63,125,154,.28)}
+.cell .own-bar i{display:block;height:100%;border-radius:2px;background:var(--owner)}
+td.num{text-align:center;font-family:"IBM Plex Mono",monospace;font-size:13px;color:var(--ink2);padding:0 8px}
+td.num b{color:var(--ink)}
+.tier-dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:7px;vertical-align:middle}
+.zebra{background:#fcfaf3}
+
+/* ---------- Tier cards ---------- */
+.tiergrid{display:grid;gap:18px}
+.tier{background:var(--card);border:1px solid var(--line);border-left-width:5px;border-radius:14px;
+  padding:22px 24px;box-shadow:var(--shadow)}
+.tier h3{font-size:21px;display:flex;align-items:center;gap:11px}
+.tier .badge{font-family:"Archivo Narrow",sans-serif;font-size:11px;font-weight:700;text-transform:uppercase;
+  letter-spacing:.08em;padding:3px 10px;border-radius:30px;color:#fff}
+.tier .tcap{color:var(--ink2);font-size:14.5px;margin:9px 0 18px;max-width:80ch}
+.tier .tcap b{color:var(--ink)}
+.tier .action{font-family:"Archivo Narrow",sans-serif;font-size:12px;text-transform:uppercase;
+  letter-spacing:.1em;font-weight:700;margin:2px 0 14px;display:inline-block;padding:4px 0;border-bottom:2px solid currentColor}
+.item{padding:15px 0;border-top:1px solid #eee7d6}
+.item:first-of-type{border-top:1px solid #ddd6c4}
+.item .ih{display:flex;justify-content:space-between;align-items:baseline;gap:14px;flex-wrap:wrap}
+.item .iname{font-weight:700;font-size:15px;color:var(--ink)}
+.item .iname .sm{font-family:"Archivo Narrow",sans-serif;font-weight:600;color:var(--muted);font-size:12px;margin-left:8px}
+.item .stats{font-family:"IBM Plex Mono",monospace;font-size:12px;color:var(--ink2);white-space:nowrap}
+.item .stats b{color:var(--ink)}
+.item .why{color:var(--ink2);font-size:14px;margin-top:7px;max-width:88ch}
+.t-crit{border-left-color:var(--crit)} .t-crit h3 .badge{background:var(--crit)} .t-crit .action{color:var(--crit)} .t-crit h3 .tier-dot{background:var(--crit)}
+.t-price{border-left-color:var(--price)} .t-price h3 .badge{background:var(--price)} .t-price .action{color:var(--price)}
+.t-owner{border-left-color:var(--owner)} .t-owner h3 .badge{background:var(--owner)} .t-owner .action{color:var(--owner)}
+.t-soft{border-left-color:var(--soft)} .t-soft h3 .badge{background:var(--soft)} .t-soft .action{color:var(--soft)}
+.t-rec{border-left-color:var(--rec)} .t-rec h3 .badge{background:var(--rec)} .t-rec .action{color:var(--rec)}
+
+/* ---------- Groups ---------- */
+.grouprow{display:grid;grid-template-columns:170px 1fr 60px;align-items:center;gap:16px;padding:11px 0;border-bottom:1px solid #eee7d6}
+.grouprow:last-child{border-bottom:none}
+.grouprow .gn{font-weight:700;font-size:14px}
+.grouprow .gn small{display:block;font-family:"Archivo Narrow",sans-serif;color:var(--muted);font-weight:500;font-size:11.5px}
+.gbar{height:18px;border-radius:5px;background:linear-gradient(90deg,var(--gold-d),var(--gold));position:relative}
+.grouprow .gv{font-family:"IBM Plex Mono",monospace;font-weight:600;text-align:right}
+
+/* ---------- callout / note ---------- */
+.note{background:linear-gradient(180deg,#fffdf6,#fbf8ee);border:1px solid var(--line);border-radius:14px;
+  padding:22px 26px;box-shadow:var(--shadow)}
+.note h3{font-size:19px;margin-bottom:8px}
+.note p{color:var(--ink2);margin:10px 0 0;max-width:86ch}
+.callbar{border-left:4px solid var(--gold);padding-left:16px;margin:18px 0}
+
+/* ---------- legend ---------- */
+.legend{display:flex;flex-wrap:wrap;gap:18px 26px;align-items:center;margin:16px 0 4px;
+  font-family:"Archivo Narrow",sans-serif;font-size:12px;color:var(--ink2)}
+.legend .sw{display:inline-block;width:26px;height:14px;border-radius:4px;vertical-align:middle;margin-right:7px}
+.legend .item2{display:flex;align-items:center;gap:0}
+.scale{display:flex;align-items:center;gap:0;margin-top:4px}
+.scale .g{height:14px;width:34px}
+.scale .g:first-child{border-radius:4px 0 0 4px}.scale .g:last-child{border-radius:0 4px 4px 0}
+
+footer{border-top:1px solid var(--line);margin-top:40px;padding:30px 0 60px;color:var(--muted);font-size:12.5px;font-family:"Archivo Narrow",sans-serif}
+footer b{color:var(--ink2)}
+a.jump{color:var(--gold-d);text-decoration:none;border-bottom:1px solid rgba(184,137,59,.4)}
+
+@media(max-width:880px){
+  .kpis{grid-template-columns:repeat(2,1fr);margin-top:-20px}
+  .grouprow{grid-template-columns:130px 1fr 48px}
+}
+.fade{opacity:0;transform:translateY(14px);animation:rise .6s cubic-bezier(.2,.7,.3,1) forwards}
+@keyframes rise{to{opacity:1;transform:none}}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap">
+    <div class="brandrow">
+      <div>
+        <div class="wolfmark">Revenue&nbsp;<span>Wolves</span></div>
+        <div class="kicker" style="margin-top:18px">Euphoric Leisure · Portfolio Diagnostics</div>
+        <h1>Who keeps landing on the <em>worst-performer</em> list, and why</h1>
+        <p class="sub">A pattern analysis of recurring underperformers across the worst-performing extracts for February through June, cross-checked against owner stays to separate genuine weakness from blocked inventory.</p>
+      </div>
+      <div class="tagcol">
+        <div>Report date<br><b>25 May 2026</b></div>
+        <div style="margin-top:14px">Window<br><b>Feb &ndash; Jun 2026</b></div>
+        <div style="margin-top:14px">FY framing<br><b>Q4 (Dec&ndash;Feb) + Q1 (Mar&ndash;May)</b></div>
+        <div style="margin-top:14px">Benchmark<br><b>RevPAR Index, 100% = market</b></div>
+      </div>
+    </div>
+  </div>
+</header>
+
+<div class="wrap">
+  <div class="kpis" id="kpis"></div>
+
+  <!-- 01 EXEC -->
+  <section>
+    <div class="shead"><span class="idx">01</span><h2>The headline</h2></div>
+    <p class="lead" id="execlead"></p>
+    <div class="note">
+      <h3>How to read every number in this report</h3>
+      <p><b>RevPAR Index</b> is the last column of each worst-performer sheet: your RevPAR divided by the market's, where <b>100% means parity with the comp set</b>. Everything in here sits well below that, because these are the bottom of the portfolio by design. The index is the product of ADR Index &times; Market Penetration Index, so a listing can be dragged down by under-pricing, by low occupancy, or both.</p>
+      <p class="callbar">The trap with a raw worst-performer list is that an <b>owner stay looks identical to a sales failure</b>: both show as empty, paid nights. So for every recurring name we compute a <b>fair-shot RevPAR Index</b>, the average of only the months where owner usage blocked 25% or less of the calendar. That strips out the blocked inventory and shows how the listing actually sells when it has a real chance to.</p>
+    </div>
+  </section>
+
+  <!-- 02 HEATMAP -->
+  <section>
+    <div class="shead"><span class="idx">02</span><h2>The recurring offenders</h2></div>
+    <p class="lead">Every listing that appeared on the worst-performer list in <strong>at least three of the four real months</strong> (Feb&ndash;May). Colour is the RevPAR Index for that month. A blue underline and a small percentage flag the share of the month <strong>blocked by owner stays</strong>, so you can see at a glance where a red cell is a demand problem versus an availability one. June is shown but greyed in weight: the booking window has barely opened, so its zeros carry little signal.</p>
+    <div class="legend">
+      <span>RevPAR Index:</span>
+      <span class="scale" id="scale"></span>
+      <span class="item2" style="margin-left:6px"><span class="sw" style="background:repeating-linear-gradient(45deg,#faf7ee,#faf7ee 5px,#f3eee0 5px,#f3eee0 6px);border:1px solid var(--line)"></span>not on list that month</span>
+      <span class="item2"><span class="sw" style="background:var(--owner)"></span>owner-stay blocking (bar + %)</span>
+    </div>
+    <div class="tablewrap" style="margin-top:14px"><table class="hm" id="hm"></table></div>
+    <p style="font-family:'Archivo Narrow',sans-serif;color:var(--muted);font-size:12px;margin-top:10px">Sorted by action tier, then by fair-shot index (weakest first). Dot colour matches the tier in section 03. <b>Zebula Bush Lodge 77</b> is shown for completeness only and is excluded from EL performance reporting.</p>
+  </section>
+
+  <!-- 03 TIERS -->
+  <section>
+    <div class="shead"><span class="idx">03</span><h2>What to actually do about each one</h2></div>
+    <p class="lead">The same recurring names, sorted into five action tiers. The split that matters most: <strong>three listings are genuinely failing to sell open inventory</strong>, while two of the scariest-looking names are simply being used by their owners and should not be treated as performance problems at all.</p>
+    <div class="tiergrid" id="tiers"></div>
+  </section>
+
+  <!-- 04 GROUPS -->
+  <section>
+    <div class="shead"><span class="idx">04</span><h2>It is not random &mdash; the patterns sit at group level</h2></div>
+    <p class="lead">Counting how many times each group's listings appear across the four real months (listing-months) shows the weakness is concentrated, and the concentration points to structural causes rather than one-off bad listings.</p>
+    <div class="note" style="margin-bottom:22px"><div id="grouprows"></div></div>
+    <div class="tiergrid">
+      <div class="note">
+        <h3>The Ocean Club 1-bed cluster is competing with itself</h3>
+        <p>Nine distinct Ocean Club one-bedroom units in Zimbali Lakes landed on the lists (F24, F27, H25, D2, D4, C8, B1, B13, A18). They are near-identical inventory chasing the same thin pool of one-bed demand, so individually soft RevPAR is really a <b>cannibalisation and oversupply</b> signal. Manage them as a set: stagger the Booking.com LTD rotation, widen the min/base spread so the engine can differentiate them, and accept that occupancy, not rate, is the lever here.</p>
+      </div>
+      <div class="note">
+        <h3>The large Zimbali villas are priced above a market that is not bidding</h3>
+        <p>Driftwood 5 (R10,857 ADR vs R6,510 market in April) and Milkwood Drive 39 (R7,745 vs R6,201) only sell at premiums the shoulder/winter market will not pay, so they catch the occasional booking at a high rate and otherwise sit empty. Kauai 23 and Mtunzi Park 18 show the same fingerprint specifically in <b>May</b>: ADR pushed above market while occupancy fell to single digits. This is the clearest, most fixable pattern in the portfolio: <b>drop base prices into the market and prioritise pace</b>.</p>
+      </div>
+      <div class="note">
+        <h3>Other Coastal carries the most names, led by Dolphin Coast and thin markets</h3>
+        <p>Thirteen distinct listings and thirty listing-months make Other Coastal the largest contributor, but it splits in two: genuine problem children on the Dolphin Coast (Long Island 51, La Ballito 604) sitting next to thin, low-ADR markets (Margate, Scottburgh) where small absolute revenue limits the upside of any intervention. Focus effort on the Dolphin Coast units; monitor the thin-market ones rather than over-investing.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 05 JUNE -->
+  <section>
+    <div class="shead"><span class="idx">05</span><h2>June is a watch-list, not a verdict</h2></div>
+    <div class="note">
+      <p style="margin-top:0">As of 25 May, June shows almost all zeros because the booking window has not opened for most of these properties, exactly as expected. June is therefore <b>not</b> evidence of failure. What is worth pre-watching is the overlap: the names that were already chronically weak in Feb&ndash;May <b>and</b> are still on zero for June with no owner stays to excuse it.</p>
+      <p class="callbar"><b>Pre-watch for June:</b> Long Island 51, Milkwood Drive 39, Silhouette 3 and the Dolphin Coast La Ballito units are the recurring offenders carrying into June. The fresh June-only Urban and Cape Town names (Royal Manor, Via Positano, Nerina, the 13 Olives flatlets) are simply early in their booking window and should be ignored until their pace data matures.</p>
+    </div>
+  </section>
+
+  <!-- 06 PRIORITY -->
+  <section>
+    <div class="shead"><span class="idx">06</span><h2>The shortlist, ranked by where your time pays off</h2></div>
+    <p class="lead">If the goal is deciding what to focus on or cut, this is the order.</p>
+    <div class="note">
+      <div id="priority"></div>
+    </div>
+  </section>
+</div>
+
+<footer>
+  <div class="wrap">
+    <b>Revenue Wolves</b> for Euphoric Leisure &nbsp;·&nbsp; Pattern analysis of worst-performer extracts, Feb&ndash;Jun 2026 &nbsp;·&nbsp; Sources: Boom worst-performing sheets (RevPAR Index) and Boom owner-stay export &nbsp;·&nbsp; Generated 25 May 2026.<br>
+    Fair-shot index excludes any month with more than 25% owner-stay blocking. Zebula Bush Lodge 77 and the Thailand group are excluded from EL performance reporting.
+  </div>
+</footer>
+
+<script>
+const DATA = {"months": ["Feb", "Mar", "Apr", "May", "Jun"], "days_in": {"Feb": 28, "Mar": 31, "Apr": 30, "May": 31, "Jun": 30}, "records": [{"name": "Ocean Club F24, Zimbali Lakes", "group": "Ocean Club Group", "beds": 1, "apprReal": 1, "apprAll": 1, "ownerTot": 0, "ownerStays": 0, "months": {"Feb": {"radr": 863, "adri": 0.577, "occ": 0.2143, "mpi": 0.571, "rpi": 0.3296, "owner": 0, "blk": 0.0}}, "fairRPI": 0.3296, "fairN": 1, "tier": null, "why": null}, {"name": "Mtunzi Park 18, Scottburgh", "group": "Other Coastal Group", "beds": 2, "apprReal": 3, "apprAll": 4, "ownerTot": 0, "ownerStays": 0, "months": {"Feb": {"radr": 1440, "adri": 1.04, "occ": 0.0714, "mpi": 0.317, "rpi": 0.3292, "owner": 0, "blk": 0.0}, "Mar": {"radr": 1574, "adri": 1.039, "occ": 0.129, "mpi": 0.369, "rpi": 0.3835, "owner": 0, "blk": 0.0}, "May": {"radr": 1684, "adri": 1.167, "occ": 0.0323, "mpi": 0.123, "rpi": 0.1431, "owner": 0, "blk": 0.0}, "Jun": {"radr": 0, "adri": 0.0, "occ": 0.0, "mpi": 0.0, "rpi": 0.0, "owner": 0, "blk": 0.0}}, "fairRPI": 0.2853, "fairN": 3, "tier": "recovering", "why": "Held 0.33-0.38 in Feb/Mar, then May ADR rose to R1,684 while occupancy collapsed to 3%. A seasonal over-pricing slip rather than a broken listing."}, {"name": "Ocean Club C8, Zimbali Lakes", "group": "Ocean Club Group", "beds": 1, "apprReal": 3, "apprAll": 4, "ownerTot": 3, "ownerStays": 1, "months": {"Feb": {"radr": 1011, "adri": 0.676, "occ": 0.1786, "mpi": 0.475, "rpi": 0.3214, "owner": 3, "blk": 0.107}, "Apr": {"radr": 1105, "adri": 0.657, "occ": 0.3667, "mpi": 0.73, "rpi": 0.4795, "owner": 0, "blk": 0.0}, "May": {"radr": 958, "adri": 0.629, "occ": 0.129, "mpi": 0.424, "rpi": 0.2666, "owner": 0, "blk": 0.0}, "Jun": {"radr": 0, "adri": 0.0, "occ": 0.0, "mpi": 0.0, "rpi": 0.0, "owner": 0, "blk": 0.0}}, "fairRPI": 0.3558, "fairN": 3, "tier": "recovering", "why": "Recovered to 0.48 in April and 0.27 in May with almost no owner blocking. Not chronically broken, just soft in the shoulder months. Lower priority."}, {"name": "Zebula Bush Lodge 77", "group": "Inland Group", "beds": 4, "apprReal": 4, "apprAll": 5, "ownerTot": 22, "ownerStays": 5, "months": {"Feb": {"radr": 6290, "adri": 1.089, "occ": 0.0714, "mpi": 0.264, "rpi": 0.2876, "owner": 5, "blk": 0.179}, "Mar": {"radr": 0, "adri": 0.0, "occ": 0.0, "mpi": 0.0, "rpi": 0.0, "owner": 17, "blk": 0.548}, "Apr": {"radr": 0, "adri": 0.0, "occ": 0.0, "mpi": 0.0, "rpi": 0.0, "owner": 0, "blk": 0.0}, "May": {"radr": 0, "adri": 0.0, "occ": 0.0, "mpi": 0.0, "rpi": 0.0, "owner": 0, "blk": 0.0}, "Jun": {"radr": 0, "adri": 0.0, "occ": 0.0, "mpi": 0.0, "rpi": 0.0, "owner": 0, "blk": 0.0}}, "fairRPI": 0.0959, "fairN": 3, "tier": "excluded", "why": "Permanently excluded from performance reporting per Euphoric Leisure rules. Shown for completeness only."}, {"name": "Sandton Skye Lux Apartment 605", "group": "Urban Group", "beds": 1, "apprReal": 1, "apprAll": 2, "ownerTot": 0, "ownerStays": 0, "months": {"Feb": {"radr": 748, "adri": 0.506, "occ": 0.25, "mpi": 0.56, "rpi": 0.2833, "owner": 0, "blk": 0.0}, "Jun": {"radr": 0, "adri": 0.0, "occ": 0.0, "mpi": 0.0, "rpi": 0.0, "owner": 0, "blk": 0.0}}, "fairRPI": 0.2833, "fairN": 1, "tier": null, "why": null}, {"name": "Ocean Club F27, Zimbali Lakes", "group": "Ocean Club Group", "beds": 1, "apprReal": 3, "apprAll": 3, "ownerTot": 0, "ownerStays": 0, "months": {"Feb": {"radr": 1113, "adri": 0.744, "occ": 0.1429, "mpi": 0.38, "rpi": 0.2824, "owner": 0, "blk": 0.0}, "Mar": {"radr": 856, "adri": 0.56, "occ": 0.1935, "mpi": 0.495, "rpi": 0.2774, "owner": 0, "blk": 0.0}, "May": {"radr": 1116, "adri": 0.733, "occ": 0.0645, "mpi": 0.212, "rpi": 0.1554, "owner": 0, "blk": 0.0}}, "fairRPI": 0.2384, "fairN": 3, "tier": "soft", "why": "Persistently mid-low with no owner blocking to explain it (0.28, 0.28, 0.16). Part of the Ocean Club 1-bed cluster competing against itself. Treat at group level: pricing spread, content, and ranking."}, {"name": "Ocean Club D2, Zimbali Lakes", "group": "Ocean Club Group", "beds": 1, "apprReal": 2, "apprAll": 2, "ownerTot": 6, "ownerStays": 1, "months": {"Feb": {"radr": 1092, "adri": 0.73, "occ": 0.1429, "mpi": 0.38, "rpi": 0.277, "owner": 6, "blk": 0.214}, "Mar": {"radr": 1040, "adri": 0.681, "occ": 0.1935, "mpi": 0.495, "rpi": 0.337, "owner": 0, "blk": 0.0}}, "fairRPI": 0.307, "fairN": 2, "tier": null, "why": null}, {"name": "Baluwatu 8, Zimbali Estate", "group": "Zimbali Group", "beds": 4, "apprReal": 2, "apprAll": 2, "ownerTot": 19, "ownerStays": 1, "months": {"Feb": {"radr": 3313, "adri": 0.818, "occ": 0.1429, "mpi": 0.333, "rpi": 0.2727, "owner": 19, "blk": 0.679}, "Mar": {"radr": 3413, "adri": 0.808, "occ": 0.1613, "mpi": 0.356, "rpi": 0.2881, "owner": 0, "blk": 0.0}}, "fairRPI": 0.2881, "fairN": 1, "tier": null, "why": null}, {"name": "Kauai Villa 23, Zimbali Estate", "group": "Zimbali Group", "beds": 3, "apprReal": 3, "apprAll": 3, "ownerTot": 0, "ownerStays": 0, "months": {"Feb": {"radr": 2488, "adri": 0.726, "occ": 0.1429, "mpi": 0.367, "rpi": 0.2669, "owner": 0, "blk": 0.0}, "Mar": {"radr": 2509, "adri": 0.744, "occ": 0.2258, "mpi": 0.547, "rpi": 0.4071, "owner": 0, "blk": 0.0}, "May": {"radr": 3799, "adri": 1.022, "occ": 0.0645, "mpi": 0.194, "rpi": 0.1984, "owner": 0, "blk": 0.0}}, "fairRPI": 0.2908, "fairN": 3, "tier": "recovering", "why": "Strong in March (0.41, 23% occ), then the May ADR was pushed to R3,799 (above the R3,718 market) and occupancy fell to 6%. Watch the May-style over-pricing, otherwise healthy."}, {"name": "Driftwood 5, Zimbali Estate", "group": "Zimbali Group", "beds": 6, "apprReal": 3, "apprAll": 4, "ownerTot": 14, "ownerStays": 4, "months": {"Feb": {"radr": 6392, "adri": 1.086, "occ": 0.1071, "mpi": 0.234, "rpi": 0.254, "owner": 0, "blk": 0.0}, "Apr": {"radr": 10857, "adri": 1.668, "occ": 0.1, "mpi": 0.161, "rpi": 0.2692, "owner": 7, "blk": 0.233}, "May": {"radr": 0, "adri": 0.0, "occ": 0.0, "mpi": 0.0, "rpi": 0.0, "owner": 3, "blk": 0.097}, "Jun": {"radr": 0, "adri": 0.0, "occ": 0.0, "mpi": 0.0, "rpi": 0.0, "owner": 0, "blk": 0.0}}, "fairRPI": 0.1744, "fairN": 3, "tier": "overpriced", "why": "When it sold in April the ADR was R10,857 against a R6,510 market, a 1.67 ADR index, at 10% occupancy. A 6-bed villa catching only the rare premium booking. Pricing is the bottleneck, not demand."}, {"name": "Suite 322, Zimbali Suites", "group": "Zimbali Group", "beds": 1, "apprReal": 1, "apprAll": 1, "ownerTot": 14, "ownerStays": 3, "months": {"Feb": {"radr": 1031, "adri": 0.689, "occ": 0.0714, "mpi": 0.31, "rpi": 0.2139, "owner": 0, "blk": 0.0}}, "fairRPI": 0.2139, "fairN": 1, "tier": null, "why": null}, {"name": "Fairways 5, Zimbali Estate", "group": "Zimbali Group", "beds": 4, "apprReal": 3, "apprAll": 3, "ownerTot": 2, "ownerStays": 1, "months": {"Feb": {"radr": 2390, "adri": 0.626, "occ": 0.1429, "mpi": 0.338, "rpi": 0.2116, "owner": 0, "blk": 0.0}, "Mar": {"radr": 2438, "adri": 0.601, "occ": 0.0968, "mpi": 0.219, "rpi": 0.1316, "owner": 0, "blk": 0.0}, "Apr": {"radr": 2948, "adri": 0.642, "occ": 0.4, "mpi": 0.697, "rpi": 0.4472, "owner": 2, "blk": 0.067}}, "fairRPI": 0.2635, "fairN": 3, "tier": "recovering", "why": "Recovered sharply to 0.45 in April at 40% occupancy after a soft Feb/Mar. Demand responds at the right price. Lower priority."}, {"name": "Disa Close 3, Cathkin Estates", "group": "Cathkin Group", "beds": 3, "apprReal": 4, "apprAll": 4, "ownerTot": 60, "ownerStays": 23, "months": {"Feb": {"radr": 1322, "adri": 0.536, "occ": 0.1429, "mpi": 0.36, "rpi": 0.1929, "owner": 4, "blk": 0.143}, "Mar": {"radr": 1367, "adri": 0.523, "occ": 0.1935, "mpi": 0.443, "rpi": 0.2317, "owner": 14, "blk": 0.452}, "Apr": {"radr": 1344, "adri": 0.466, "occ": 0.1667, "mpi": 0.293, "rpi": 0.1366, "owner": 13, "blk": 0.433}, "May": {"radr": 1600, "adri": 0.607, "occ": 0.0645, "mpi": 0.171, "rpi": 0.1035, "owner": 22, "blk": 0.71}}, "fairRPI": 0.1929, "fairN": 1, "tier": "owner", "why": "The single heaviest owner-used property in the portfolio: 60 owner nights across 23 separate stays. May was 71% owner-blocked. Headline RevPAR is badly distorted by owner usage. Underlying demand is also soft, so the real action is an owner conversation about availability, not a pricing reset."}, {"name": "Forestwood Drive 13, Zimbali Estate", "group": "Zimbali Group", "beds": 6, "apprReal": 2, "apprAll": 2, "ownerTot": 3, "ownerStays": 2, "months": {"Feb": {"radr": 6900, "adri": 1.176, "occ": 0.0714, "mpi": 0.154, "rpi": 0.1811, "owner": 2, "blk": 0.071}, "Mar": {"radr": 6376, "adri": 1.085, "occ": 0.0645, "mpi": 0.128, "rpi": 0.1392, "owner": 0, "blk": 0.0}}, "fairRPI": 0.1602, "fairN": 2, "tier": null, "why": null}, {"name": "Zebula Bush Lodge 47", "group": "Inland Group", "beds": 4, "apprReal": 2, "apprAll": 3, "ownerTot": 0, "ownerStays": 0, "months": {"Feb": {"radr": 4868, "adri": 0.843, "occ": 0.0714, "mpi": 0.198, "rpi": 0.167, "owner": 0, "blk": 0.0}, "Apr": {"radr": 5840, "adri": 0.922, "occ": 0.2333, "mpi": 0.504, "rpi": 0.4646, "owner": 0, "blk": 0.0}, "Jun": {"radr": 0, "adri": 0.0, "occ": 0.0, "mpi": 0.0, "rpi": 0.0, "owner": 0, "blk": 0.0}}, "fairRPI": 0.3158, "fairN": 2, "tier": null, "why": null}, {"name": "Ocean Club H25, Zimbali Lakes", "group": "Ocean Club Group", "beds": 1, "apprReal": 3, "apprAll": 3, "ownerTot": 3, "ownerStays": 1, "months": {"Feb": {"radr": 744, "adri": 0.498, "occ": 0.0357, "mpi": 0.222, "rpi": 0.1105, "owner": 0, "blk": 0.0}, "Apr": {"radr": 1080, "adri": 0.643, "occ": 0.3333, "mpi": 0.663, "rpi": 0.4261, "owner": 0, "blk": 0.0}, "May": {"radr": 960, "adri": 0.63, "occ": 0.0645, "mpi": 0.212, "rpi": 0.1336, "owner": 3, "blk": 0.097}}, "fairRPI": 0.2234, "fairN": 3, "tier": "soft", "why": "Very weak in Feb (0.11) but recovered to 0.43 in April, so the demand is there at the right price. Volatile 1-bed, manage within the Ocean Club cluster."}, {"name": "Ocean Club B1, Zimbali Lakes", "group": "Ocean Club Group", "beds": 1, "apprReal": 1, "apprAll": 1, "ownerTot": 0, "ownerStays": 0, "months": {"Feb": {"radr": 100, "adri": 0.067, "occ": 0.0357, "mpi": 1.339, "rpi": 0.0894, "owner": 0, "blk": 0.0}}, "fairRPI": 0.0894, "fairN": 1, "tier": null, "why": null}, {"name": "La Ballito 604, Dolphin Coast", "group": "Other Coastal Group", "beds": 2, "apprReal": 3, "apprAll": 3, "ownerTot": 0, "ownerStays": 0, "months": {"Feb": {"radr": 0, "adri": 0.0, "occ": 0.0, "mpi": 0.0, "rpi": 0.0, "owner": 0, "blk": 0.0}, "Mar": {"radr": 0, "adri": 0.0, "occ": 0.0, "mpi": 0.0, "rpi": 0.0, "owner": 0, "blk": 0.0}, "Apr": {"radr": 1079, "adri": 0.44, "occ": 0.1667, "mpi": 0.255, "rpi": 0.1119, "owner": 0, "blk": 0.0}}, "fairRPI": 0.0373, "fairN": 3, "tier": "dead", "why": "No paid revenue in Feb or Mar despite being fully open and unblocked, and only 17% occupancy in April. Sells almost nothing when given a fair shot. A removal candidate once the cause (reviews, content, listing health) is ruled out."}, {"name": "Long Island 51, Dolphin Coast", "group": "Other Coastal Group", "beds": 3, "apprReal": 4, "apprAll": 5, "ownerTot": 28, "ownerStays": 1, "months": {"Feb": {"radr": 0, "adri": 0.0, "occ": 0.0, "mpi": 0.0, "rpi": 0.0, "owner": 28, "blk": 1.0}, "Mar": {"radr": 2421, "adri": 0.876, "occ": 0.129, "mpi": 0.231, "rpi": 0.2024, "owner": 0, "blk": 0.0}, "Apr": {"radr": 2421, "adri": 0.82, "occ": 0.1, "mpi": 0.145, "rpi": 0.1192, "owner": 0, "blk": 0.0}, "May": {"radr": 0, "adri": 0.0, "occ": 0.0, "mpi": 0.0, "rpi": 0.0, "owner": 0, "blk": 0.0}, "Jun": {"radr": 0, "adri": 0.0, "occ": 0.0, "mpi": 0.0, "rpi": 0.0, "owner": 0, "blk": 0.0}}, "fairRPI": 0.1072, "fairN": 3, "tier": "dead", "why": "February was 100% owner-blocked, but the months that mattered tell the story: 10-13% occupancy in Mar/Apr, then zero in May and June with no owner stays at all. A 3-bed Dolphin Coast unit that cannot sell open inventory. Strong intervention or removal candidate."}, {"name": "Milkwood Drive 39, Zimbali Estate", "group": "Zimbali Group", "beds": 5, "apprReal": 4, "apprAll": 5, "ownerTot": 18, "ownerStays": 2, "months": {"Feb": {"radr": 0, "adri": 0.0, "occ": 0.0, "mpi": 0.0, "rpi": 0.0, "owner": 0, "blk": 0.0}, "Mar": {"radr": 0, "adri": 0.0, "occ": 0.0, "mpi": 0.0, "rpi": 0.0, "owner": 11, "blk": 0.355}, "Apr": {"radr": 7745, "adri": 1.249, "occ": 0.1333, "mpi": 0.219, "rpi": 0.2732, "owner": 6, "blk": 0.2}, "May": {"radr": 0, "adri": 0.0, "occ": 0.0, "mpi": 0.0, "rpi": 0.0, "owner": 1, "blk": 0.032}, "Jun": {"radr": 0, "adri": 0.0, "occ": 0.0, "mpi": 0.0, "rpi": 0.0, "owner": 0, "blk": 0.0}}, "fairRPI": 0.0911, "fairN": 3, "tier": "overpriced", "why": "The only month it sold (April) ran at R7,745 ADR against a R6,201 market, a 1.25 ADR index, for just 13% occupancy. Priced for a market that is not bidding. Drop base price aggressively and prioritise occupancy over rate."}, {"name": "Zebula Bush Lodge 82", "group": "Inland Group", "beds": 4, "apprReal": 4, "apprAll": 5, "ownerTot": 0, "ownerStays": 0, "months": {"Feb": {"radr": 0, "adri": 0.0, "occ": 0.0, "mpi": 0.0, "rpi": 0.0, "owner": 0, "blk": 0.0}, "Mar": {"radr": 0, "adri": 0.0, "occ": 0.0, "mpi": 0.0, "rpi": 0.0, "owner": 0, "blk": 0.0}, "Apr": {"radr": 0, "adri": 0.0, "occ": 0.0, "mpi": 0.0, "rpi": 0.0, "owner": 0, "blk": 0.0}, "May": {"radr": 0, "adri": 0.0, "occ": 0.0, "mpi": 0.0, "rpi": 0.0, "owner": 0, "blk": 0.0}, "Jun": {"radr": 0, "adri": 0.0, "occ": 0.0, "mpi": 0.0, "rpi": 0.0, "owner": 0, "blk": 0.0}}, "fairRPI": 0.0, "fairN": 4, "tier": "dead", "why": "Zero paid nights across all five months with zero owner stays. Nothing is blocking it, it simply is not selling. Most likely closed, disconnected in Boom, or off-market. Confirm status first, then remove if it is genuinely dead inventory."}, {"name": "Zebula Lodge 118", "group": "Inland Group", "beds": 4, "apprReal": 3, "apprAll": 3, "ownerTot": 57, "ownerStays": 21, "months": {"Feb": {"radr": 0, "adri": 0.0, "occ": 0.0, "mpi": 0.0, "rpi": 0.0, "owner": 11, "blk": 0.393}, "Apr": {"radr": 0, "adri": 0.0, "occ": 0.0, "mpi": 0.0, "rpi": 0.0, "owner": 11, "blk": 0.367}, "May": {"radr": 4126, "adri": 0.631, "occ": 0.129, "mpi": 0.459, "rpi": 0.2895, "owner": 11, "blk": 0.355}}, "fairRPI": null, "fairN": 0, "tier": "owner", "why": "Every fair-shot month was more than 35% owner-blocked (57 owner nights, 21 stays). When partially open in May it did sell. This is an availability constraint, not a performance failure. Do not penalise it in reporting."}, {"name": "Silhouette 3, Margate", "group": "Other Coastal Group", "beds": 2, "apprReal": 4, "apprAll": 5, "ownerTot": 5, "ownerStays": 2, "months": {"Feb": {"radr": 0, "adri": 0.0, "occ": 0.0, "mpi": 0.0, "rpi": 0.0, "owner": 0, "blk": 0.0}, "Mar": {"radr": 819, "adri": 0.59, "occ": 0.0968, "mpi": 0.426, "rpi": 0.2516, "owner": 0, "blk": 0.0}, "Apr": {"radr": 868, "adri": 0.578, "occ": 0.2333, "mpi": 0.807, "rpi": 0.4662, "owner": 3, "blk": 0.1}, "May": {"radr": 921, "adri": 0.675, "occ": 0.0323, "mpi": 0.18, "rpi": 0.1214, "owner": 0, "blk": 0.0}, "Jun": {"radr": 0, "adri": 0.0, "occ": 0.0, "mpi": 0.0, "rpi": 0.0, "owner": 2, "blk": 0.067}}, "fairRPI": 0.2098, "fairN": 4, "tier": "soft", "why": "Volatile and low in absolute terms (Margate is a thin market with a ~R1,360 market ADR). Small revenue at stake. Monitor rather than prioritise."}, {"name": "Sylvan Close 3, Umhlanga Rocks", "group": "Other Coastal Group", "beds": 6, "apprReal": 2, "apprAll": 2, "ownerTot": 1, "ownerStays": 1, "months": {"Mar": {"radr": 5456, "adri": 1.031, "occ": 0.1613, "mpi": 0.423, "rpi": 0.4359, "owner": 0, "blk": 0.0}, "May": {"radr": 0, "adri": 0.0, "occ": 0.0, "mpi": 0.0, "rpi": 0.0, "owner": 1, "blk": 0.032}}, "fairRPI": 0.218, "fairN": 2, "tier": null, "why": null}, {"name": "11 On Fairway Villa, Southbroom", "group": "Other Coastal Group", "beds": 4, "apprReal": 1, "apprAll": 2, "ownerTot": 38, "ownerStays": 2, "months": {"Mar": {"radr": 7933, "adri": 2.134, "occ": 0.0645, "mpi": 0.177, "rpi": 0.3776, "owner": 0, "blk": 0.0}, "Jun": {"radr": 0, "adri": 0.0, "occ": 0.0, "mpi": 0.0, "rpi": 0.0, "owner": 30, "blk": 1.0}}, "fairRPI": 0.3776, "fairN": 1, "tier": null, "why": null}, {"name": "Chalet at Zebula 82", "group": "Inland Group", "beds": 2, "apprReal": 1, "apprAll": 1, "ownerTot": 31, "ownerStays": 6, "months": {"Mar": {"radr": 2366, "adri": 0.449, "occ": 0.2903, "mpi": 0.791, "rpi": 0.3555, "owner": 16, "blk": 0.516}}, "fairRPI": null, "fairN": 0, "tier": null, "why": null}, {"name": "Ihlati 3, Zimbali Estate", "group": "Zimbali Group", "beds": 5, "apprReal": 2, "apprAll": 2, "ownerTot": 5, "ownerStays": 1, "months": {"Mar": {"radr": 3372, "adri": 0.6, "occ": 0.2581, "mpi": 0.522, "rpi": 0.3128, "owner": 0, "blk": 0.0}, "May": {"radr": 5639, "adri": 0.956, "occ": 0.0645, "mpi": 0.153, "rpi": 0.1465, "owner": 5, "blk": 0.161}}, "fairRPI": 0.2297, "fairN": 2, "tier": null, "why": null}, {"name": "Luxury Penthouse In The Heart Of Sandton", "group": "Urban Group", "beds": 4, "apprReal": 1, "apprAll": 1, "ownerTot": 9, "ownerStays": 3, "months": {"Mar": {"radr": 4728, "adri": 1.381, "occ": 0.0968, "mpi": 0.226, "rpi": 0.3115, "owner": 6, "blk": 0.194}}, "fairRPI": 0.3115, "fairN": 1, "tier": null, "why": null}, {"name": "La Ballito 1202, Dolphin Coast", "group": "Other Coastal Group", "beds": 2, "apprReal": 3, "apprAll": 4, "ownerTot": 20, "ownerStays": 2, "months": {"Mar": {"radr": 1000, "adri": 0.464, "occ": 0.3226, "mpi": 0.582, "rpi": 0.27, "owner": 5, "blk": 0.161}, "Apr": {"radr": 1070, "adri": 0.436, "occ": 0.7, "mpi": 1.069, "rpi": 0.4662, "owner": 3, "blk": 0.1}, "May": {"radr": 895, "adri": 0.449, "occ": 0.129, "mpi": 0.299, "rpi": 0.1343, "owner": 0, "blk": 0.0}, "Jun": {"radr": 0, "adri": 0.0, "occ": 0.0, "mpi": 0.0, "rpi": 0.0, "owner": 12, "blk": 0.4}}, "fairRPI": 0.2902, "fairN": 3, "tier": "recovering", "why": "Actually beat its market in April (MPI 1.07, 70% occupancy). May dipped and June is 40% owner-blocked. Fundamentally fine, not a concern."}, {"name": "Main House at Zebula 82", "group": "Inland Group", "beds": 2, "apprReal": 1, "apprAll": 1, "ownerTot": 21, "ownerStays": 4, "months": {"Mar": {"radr": 2419, "adri": 0.459, "occ": 0.1935, "mpi": 0.527, "rpi": 0.2423, "owner": 13, "blk": 0.419}}, "fairRPI": null, "fairN": 0, "tier": null, "why": null}, {"name": "Ocean Club D4, Zimbali Lakes", "group": "Ocean Club Group", "beds": 1, "apprReal": 3, "apprAll": 3, "ownerTot": 11, "ownerStays": 2, "months": {"Mar": {"radr": 1112, "adri": 0.728, "occ": 0.129, "mpi": 0.33, "rpi": 0.2403, "owner": 0, "blk": 0.0}, "Apr": {"radr": 1312, "adri": 0.78, "occ": 0.2, "mpi": 0.497, "rpi": 0.3881, "owner": 6, "blk": 0.2}, "May": {"radr": 1371, "adri": 0.9, "occ": 0.0645, "mpi": 0.219, "rpi": 0.1972, "owner": 1, "blk": 0.032}}, "fairRPI": 0.2752, "fairN": 3, "tier": "recovering", "why": "Reached 0.39 in April. Volatile 1-bed within the Ocean Club cluster. Lower priority."}, {"name": "La Ballito 506, Dolphin Coast", "group": "Other Coastal Group", "beds": 1, "apprReal": 2, "apprAll": 3, "ownerTot": 5, "ownerStays": 2, "months": {"Mar": {"radr": 980, "adri": 0.654, "occ": 0.1935, "mpi": 0.34, "rpi": 0.2224, "owner": 0, "blk": 0.0}, "May": {"radr": 0, "adri": 0.0, "occ": 0.0, "mpi": 0.0, "rpi": 0.0, "owner": 0, "blk": 0.0}, "Jun": {"radr": 0, "adri": 0.0, "occ": 0.0, "mpi": 0.0, "rpi": 0.0, "owner": 0, "blk": 0.0}}, "fairRPI": 0.1112, "fairN": 2, "tier": null, "why": null}, {"name": "Zimbali Hills 8, Zimbali Estate", "group": "Zimbali Group", "beds": 4, "apprReal": 1, "apprAll": 1, "ownerTot": 25, "ownerStays": 5, "months": {"Mar": {"radr": 2955, "adri": 0.701, "occ": 0.0645, "mpi": 0.144, "rpi": 0.1008, "owner": 8, "blk": 0.258}}, "fairRPI": null, "fairN": 0, "tier": null, "why": null}, {"name": "Frantoio Flatlet at 13 Olives Estate", "group": "Cape Town Group", "beds": 1, "apprReal": 1, "apprAll": 2, "ownerTot": 11, "ownerStays": 4, "months": {"Apr": {"radr": 803, "adri": 0.518, "occ": 0.4667, "mpi": 0.98, "rpi": 0.508, "owner": 2, "blk": 0.067}, "Jun": {"radr": 0, "adri": 0.0, "occ": 0.0, "mpi": 0.0, "rpi": 0.0, "owner": 0, "blk": 0.0}}, "fairRPI": 0.508, "fairN": 1, "tier": null, "why": null}, {"name": "Elements Bush Villa 18", "group": "Inland Group", "beds": 5, "apprReal": 1, "apprAll": 1, "ownerTot": 6, "ownerStays": 3, "months": {"Apr": {"radr": 3226, "adri": 0.549, "occ": 0.4333, "mpi": 0.909, "rpi": 0.4986, "owner": 0, "blk": 0.0}}, "fairRPI": 0.4986, "fairN": 1, "tier": null, "why": null}, {"name": "Fairways 3, Zimbali Estate", "group": "Zimbali Group", "beds": 3, "apprReal": 1, "apprAll": 1, "ownerTot": 0, "ownerStays": 0, "months": {"Apr": {"radr": 2891, "adri": 0.78, "occ": 0.3333, "mpi": 0.61, "rpi": 0.4763, "owner": 0, "blk": 0.0}}, "fairRPI": 0.4763, "fairN": 1, "tier": null, "why": null}, {"name": "Licorna Beach 41, Umhlanga", "group": "Other Coastal Group", "beds": 3, "apprReal": 2, "apprAll": 2, "ownerTot": 10, "ownerStays": 3, "months": {"Apr": {"radr": 2178, "adri": 0.821, "occ": 0.3333, "mpi": 0.577, "rpi": 0.4735, "owner": 3, "blk": 0.1}, "May": {"radr": 1881, "adri": 0.811, "occ": 0.1613, "mpi": 0.373, "rpi": 0.3021, "owner": 0, "blk": 0.0}}, "fairRPI": 0.3878, "fairN": 2, "tier": null, "why": null}, {"name": "Surfside C207, Umdloti", "group": "Other Coastal Group", "beds": 3, "apprReal": 2, "apprAll": 3, "ownerTot": 11, "ownerStays": 3, "months": {"Apr": {"radr": 1984, "adri": 0.783, "occ": 0.3333, "mpi": 0.55, "rpi": 0.4307, "owner": 1, "blk": 0.033}, "May": {"radr": 1628, "adri": 0.734, "occ": 0.0645, "mpi": 0.162, "rpi": 0.1191, "owner": 0, "blk": 0.0}, "Jun": {"radr": 0, "adri": 0.0, "occ": 0.0, "mpi": 0.0, "rpi": 0.0, "owner": 5, "blk": 0.167}}, "fairRPI": 0.2749, "fairN": 2, "tier": null, "why": null}, {"name": "Ocean Club B13, Zimbali Lakes", "group": "Ocean Club Group", "beds": 1, "apprReal": 1, "apprAll": 1, "ownerTot": 0, "ownerStays": 0, "months": {"Apr": {"radr": 1064, "adri": 0.633, "occ": 0.2333, "mpi": 0.464, "rpi": 0.2938, "owner": 0, "blk": 0.0}}, "fairRPI": 0.2938, "fairN": 1, "tier": null, "why": null}, {"name": "Kalamata Flatlet at 13 Olives Estate", "group": "Cape Town Group", "beds": 1, "apprReal": 1, "apprAll": 2, "ownerTot": 8, "ownerStays": 4, "months": {"Apr": {"radr": 771, "adri": 0.497, "occ": 0.2667, "mpi": 0.56, "rpi": 0.2785, "owner": 6, "blk": 0.2}, "Jun": {"radr": 0, "adri": 0.0, "occ": 0.0, "mpi": 0.0, "rpi": 0.0, "owner": 0, "blk": 0.0}}, "fairRPI": 0.2785, "fairN": 1, "tier": null, "why": null}, {"name": "Elements Bush Villa 216", "group": "Inland Group", "beds": 6, "apprReal": 1, "apprAll": 1, "ownerTot": 0, "ownerStays": 0, "months": {"Apr": {"radr": 1237, "adri": 0.207, "occ": 0.5333, "mpi": 1.11, "rpi": 0.23, "owner": 0, "blk": 0.0}}, "fairRPI": 0.23, "fairN": 1, "tier": null, "why": null}, {"name": "25 Thulana Hill, Plettenberg Bay", "group": "Other Coastal Group", "beds": 4, "apprReal": 2, "apprAll": 3, "ownerTot": 31, "ownerStays": 6, "months": {"Apr": {"radr": 0, "adri": 0.0, "occ": 0.0, "mpi": 0.0, "rpi": 0.0, "owner": 16, "blk": 0.533}, "May": {"radr": 1915, "adri": 0.44, "occ": 0.0968, "mpi": 0.318, "rpi": 0.1401, "owner": 7, "blk": 0.226}, "Jun": {"radr": 0, "adri": 0.0, "occ": 0.0, "mpi": 0.0, "rpi": 0.0, "owner": 0, "blk": 0.0}}, "fairRPI": 0.1401, "fairN": 1, "tier": null, "why": null}, {"name": "Perna Perna 20, Umdloti", "group": "Other Coastal Group", "beds": 3, "apprReal": 1, "apprAll": 2, "ownerTot": 37, "ownerStays": 14, "months": {"May": {"radr": 1680, "adri": 0.759, "occ": 0.1613, "mpi": 0.404, "rpi": 0.3067, "owner": 7, "blk": 0.226}, "Jun": {"radr": 0, "adri": 0.0, "occ": 0.0, "mpi": 0.0, "rpi": 0.0, "owner": 6, "blk": 0.2}}, "fairRPI": 0.3067, "fairN": 1, "tier": null, "why": null}, {"name": "Sheffield Shores 105, Sheffield Beach", "group": "Other Coastal Group", "beds": 6, "apprReal": 1, "apprAll": 1, "ownerTot": 0, "ownerStays": 0, "months": {"May": {"radr": 6979, "adri": 1.008, "occ": 0.129, "mpi": 0.282, "rpi": 0.2839, "owner": 0, "blk": 0.0}}, "fairRPI": 0.2839, "fairN": 1, "tier": null, "why": null}, {"name": "Ocean Club A18, Zimbali Lakes", "group": "Ocean Club Group", "beds": 1, "apprReal": 1, "apprAll": 1, "ownerTot": 21, "ownerStays": 1, "months": {"May": {"radr": 1356, "adri": 0.891, "occ": 0.0645, "mpi": 0.212, "rpi": 0.1888, "owner": 21, "blk": 0.677}}, "fairRPI": null, "fairN": 0, "tier": null, "why": null}, {"name": "The Royal Manor", "group": "Urban Group", "beds": 3, "apprReal": 0, "apprAll": 1, "ownerTot": 0, "ownerStays": 0, "months": {"Jun": {"radr": 0, "adri": 0.0, "occ": 0.0, "mpi": 0.0, "rpi": 0.0, "owner": 0, "blk": 0.0}}, "fairRPI": null, "fairN": 0, "tier": null, "why": null}, {"name": "Via Positano 95, Paulshof, JHB", "group": "Urban Group", "beds": 2, "apprReal": 0, "apprAll": 1, "ownerTot": 0, "ownerStays": 0, "months": {"Jun": {"radr": 0, "adri": 0.0, "occ": 0.0, "mpi": 0.0, "rpi": 0.0, "owner": 0, "blk": 0.0}}, "fairRPI": null, "fairN": 0, "tier": null, "why": null}, {"name": "Nerina 311, Morningside", "group": "Urban Group", "beds": 2, "apprReal": 0, "apprAll": 1, "ownerTot": 0, "ownerStays": 0, "months": {"Jun": {"radr": 0, "adri": 0.0, "occ": 0.0, "mpi": 0.0, "rpi": 0.0, "owner": 0, "blk": 0.0}}, "fairRPI": null, "fairN": 0, "tier": null, "why": null}, {"name": "Nyathi Hideaway", "group": "Cathkin Group", "beds": 1, "apprReal": 0, "apprAll": 1, "ownerTot": 27, "ownerStays": 7, "months": {"Jun": {"radr": 0, "adri": 0.0, "occ": 0.0, "mpi": 0.0, "rpi": 0.0, "owner": 11, "blk": 0.367}}, "fairRPI": null, "fairN": 0, "tier": null, "why": null}, {"name": "Coratina Flatlet at 13 Olives Estate", "group": "Cape Town Group", "beds": 1, "apprReal": 0, "apprAll": 1, "ownerTot": 0, "ownerStays": 0, "months": {"Jun": {"radr": 0, "adri": 0.0, "occ": 0.0, "mpi": 0.0, "rpi": 0.0, "owner": 0, "blk": 0.0}}, "fairRPI": null, "fairN": 0, "tier": null, "why": null}, {"name": "Via Positano 41, Paulshof, JHB", "group": "Urban Group", "beds": 2, "apprReal": 0, "apprAll": 1, "ownerTot": 0, "ownerStays": 0, "months": {"Jun": {"radr": 0, "adri": 0.0, "occ": 0.0, "mpi": 0.0, "rpi": 0.0, "owner": 0, "blk": 0.0}}, "fairRPI": null, "fairN": 0, "tier": null, "why": null}], "groups": [{"group": "Other Coastal Group", "distinct": 13, "appearances": 30}, {"group": "Zimbali Group", "distinct": 10, "appearances": 22}, {"group": "Ocean Club Group", "distinct": 9, "appearances": 18}, {"group": "Inland Group", "distinct": 8, "appearances": 17}, {"group": "Cathkin Group", "distinct": 1, "appearances": 4}, {"group": "Urban Group", "distinct": 2, "appearances": 2}, {"group": "Cape Town Group", "distinct": 2, "appearances": 2}], "meta": {"distinct_total": 51, "owner_reservations": 239, "owner_listings": 75}};
+const MONTHS = DATA.months;
+const recs = DATA.records;
+
+/* ---- RevPAR colour scale (0 = no sales .. 1.0 = parity) ---- */
+function rpiColor(v){
+  if(v<=0) return '#e7ddc9';                 // no sales, neutral sand
+  const stops=[[0,'#c0392b'],[0.12,'#d65a3a'],[0.20,'#e0843c'],[0.28,'#e8b54a'],[0.36,'#cdbb52'],[0.5,'#8aa15a'],[0.75,'#5b8a4f']];
+  let a=stops[0],b=stops[stops.length-1];
+  for(let i=0;i<stops.length-1;i++){ if(v>=stops[i][0]&&v<=stops[i+1][0]){a=stops[i];b=stops[i+1];break;} if(v>stops[stops.length-1][0]){a=b=stops[stops.length-1];} }
+  const t=(b[0]===a[0])?0:(v-a[0])/(b[0]-a[0]);
+  const ca=hex(a[1]),cb=hex(b[1]);
+  const mix=ca.map((c,i)=>Math.round(c+(cb[i]-c)*t));
+  return `rgb(${mix.join(',')})`;
+}
+function hex(h){h=h.replace('#','');return [0,2,4].map(i=>parseInt(h.substr(i,2),16));}
+
+/* ---- KPIs ---- */
+const recurring = recs.filter(r=>r.apprReal>=3);
+const chronic = recs.filter(r=>r.apprReal===4 && r.name!=='Zebula Bush Lodge 77');
+const dead = recs.filter(r=>r.tier==='dead');
+const ownerT = recs.filter(r=>r.tier==='owner');
+const kpis=[
+  {n:recs.length, l:'Distinct listings hit a worst-performer list'},
+  {n:recurring.length, l:'Recurring offenders (3+ of 4 real months)'},
+  {n:chronic.length, l:'Chronic: on the list all 4 months', },
+  {n:dead.length, l:'Genuinely failing to sell open inventory', flag:true},
+  {n:ownerT.length, l:'False alarms: owner-stay distorted'},
+];
+document.getElementById('kpis').innerHTML = kpis.map((k,i)=>
+  `<div class="kpi fade ${k.flag?'flag':''}" style="animation-delay:${i*60}ms"><div class="n">${k.n}</div><div class="l">${k.l}</div></div>`).join('');
+
+document.getElementById('execlead').innerHTML =
+ `Across the five worst-performer sheets, <strong>${recs.length} different listings</strong> appeared at least once, but the weakness is not evenly spread: <strong>${recurring.length} listings recur in three or more of the four real months</strong>, and <strong>${chronic.length} are on the list in all four</strong>. Once owner stays are stripped out, the picture sharpens to a small, very actionable core: <strong>three listings that genuinely fail to sell when fully open</strong>, two that only look bad because owners are living in them, and a cluster of large Zimbali villas that are simply priced above what the market will pay.`;
+
+/* ---- scale legend ---- */
+const scaleVals=[0,0.12,0.2,0.28,0.36,0.5];
+document.getElementById('scale').innerHTML =
+  `<span class="g" style="background:#e7ddc9"></span>`+
+  scaleVals.slice(1).map(v=>`<span class="g" style="background:${rpiColor(v)}"></span>`).join('')+
+  `<span style="margin-left:8px">0</span><span style="margin-left:150px">0.50+</span>`;
+
+/* ---- tier order + meta ---- */
+const TIER = {
+  dead:  {cls:'t-crit', badge:'Remove / investigate', action:'Confirm status, then cut if dead', dot:'var(--crit)', title:'Failing to sell open inventory'},
+  overpriced:{cls:'t-price', badge:'Fix pricing', action:'Drop base price into the market, chase pace', dot:'var(--price)', title:'Over-priced for the season'},
+  owner: {cls:'t-owner', badge:'Not a perf problem', action:'Owner conversation about availability', dot:'var(--owner)', title:'Distorted by owner usage'},
+  soft:  {cls:'t-soft', badge:'Work the basics', action:'Pricing spread, content, ranking', dot:'var(--soft)', title:'Persistently soft demand'},
+  recovering:{cls:'t-rec', badge:'Lower priority', action:'Monitor, light touch', dot:'var(--rec)', title:'Volatile, not chronically broken'},
+};
+const ORDER=['dead','overpriced','owner','soft','recovering'];
+function tierRank(t){const i=ORDER.indexOf(t); return i<0?99:i;}
+
+/* ---- HEATMAP ---- */
+const hmRows = recs.filter(r=>r.apprReal>=3 || r.name==='Zebula Bush Lodge 77')
+  .sort((a,b)=>{
+     if(a.name==='Zebula Bush Lodge 77')return 1; if(b.name==='Zebula Bush Lodge 77')return -1;
+     const tr=tierRank(a.tier)-tierRank(b.tier); if(tr)return tr;
+     return (a.fairRPI??99)-(b.fairRPI??99);
+  });
+let thead=`<tr><th class="l">Listing</th>`+MONTHS.map(m=>`<th>${m}</th>`).join('')+
+  `<th>Fair&nbsp;RPI</th><th>Owner<br>nights</th><th>Owner<br>stays</th></tr>`;
+let tbody = hmRows.map((r,ri)=>{
+  const dot = r.tier && TIER[r.tier] ? TIER[r.tier].dot : 'var(--muted)';
+  let cells = MONTHS.map(m=>{
+    const d=r.months[m];
+    if(!d) return `<td><div class="cell empty">&middot;</div></td>`;
+    const bg=rpiColor(d.rpi);
+    const txt = d.rpi<=0 ? '0' : d.rpi.toFixed(2);
+    const blkPct = Math.round(d.blk*100);
+    const blkTag = d.blk>0.12 ? `<span class="blk">${blkPct}%</span>` : '';
+    const bar = d.owner>0 ? `<span class="own-bar"><i style="width:${Math.min(100,blkPct)}%"></i></span>` : '';
+    const dim = (m==='Jun')?'opacity:.5;':'';
+    return `<td><div class="cell r" style="background:${bg};${dim}">${txt}${blkTag}${bar}</div></td>`;
+  }).join('');
+  const fair = r.fairRPI==null ? '<span style="color:var(--owner)">blocked</span>' : `<b>${r.fairRPI.toFixed(3)}</b>`;
+  const excl = r.name==='Zebula Bush Lodge 77' ? ' <span class="grp-pill" style="color:var(--muted)">excluded</span>':'';
+  return `<tr class="${ri%2?'zebra':''}">
+    <td class="lname"><b><span class="tier-dot" style="background:${dot}"></span>${r.name}${excl}</b>
+      <div class="meta">${r.beds} bed &middot; <span class="grp-pill">${r.group.replace(' Group','')}</span></div></td>
+    ${cells}
+    <td class="num">${fair}</td>
+    <td class="num"><b>${r.ownerTot}</b></td>
+    <td class="num">${r.ownerStays}</td></tr>`;
+}).join('');
+document.getElementById('hm').innerHTML = thead+tbody;
+
+/* ---- TIER CARDS ---- */
+const tierEl=document.getElementById('tiers');
+ORDER.forEach(t=>{
+  const items = recs.filter(r=>r.tier===t).sort((a,b)=>(a.fairRPI??99)-(b.fairRPI??99));
+  if(!items.length) return;
+  const meta=TIER[t];
+  const caps={
+    dead:'These sell little or nothing even in months with full, unblocked availability. The owner-stay file rules out blocked inventory as the excuse. Verify each one is not closed, mis-connected in Boom, or sitting on bad reviews, then remove the confirmed dead weight.',
+    overpriced:'ADR sits at or above the market while occupancy collapses. The demand exists, the price is wrong for the season. The fastest revenue recovery in the portfolio lives here.',
+    owner:'The two most alarming-looking names on a raw list are not performance problems at all. They are heavily used by their owners. Reporting should ring-fence them; the only action is an availability conversation.',
+    soft:'Genuinely soft on a fair-availability basis, but lower absolute value or part of a structural cluster. Work the fundamentals rather than expecting a quick turnaround.',
+    recovering:'On the list often enough to flag, but each shows real recovery in at least one fair month. Volatile, not broken. Light-touch monitoring.',
+  };
+  const rows = items.map(r=>{
+    const fair = r.fairRPI==null?'blocked':r.fairRPI.toFixed(3);
+    return `<div class="item">
+      <div class="ih">
+        <div class="iname">${r.name}<span class="sm">${r.beds} bed &middot; ${r.group.replace(' Group','')}</span></div>
+        <div class="stats">fair RPI <b>${fair}</b> &nbsp;·&nbsp; owner <b>${r.ownerTot}</b> nights / ${r.ownerStays} stays &nbsp;·&nbsp; ${r.apprReal}/4 months</div>
+      </div>
+      <div class="why">${r.why}</div>
+    </div>`;
+  }).join('');
+  tierEl.insertAdjacentHTML('beforeend',
+    `<div class="tier ${meta.cls} fade">
+      <h3><span class="tier-dot" style="background:${meta.dot}"></span>${meta.title}<span class="badge">${meta.badge}</span></h3>
+      <div class="tcap">${caps[t]}</div>
+      <span class="action">Action: ${meta.action}</span>
+      ${rows}
+    </div>`);
+});
+
+/* ---- GROUPS ---- */
+const gmax=Math.max(...DATA.groups.map(g=>g.appearances));
+document.getElementById('grouprows').innerHTML = DATA.groups.map(g=>
+  `<div class="grouprow">
+     <div class="gn">${g.group.replace(' Group','')}<small>${g.distinct} distinct listing${g.distinct>1?'s':''}</small></div>
+     <div class="gbar" style="width:${(g.appearances/gmax*100).toFixed(0)}%;min-width:24px"></div>
+     <div class="gv">${g.appearances}</div>
+   </div>`).join('');
+
+/* ---- PRIORITY shortlist ---- */
+const priority=[
+ ['1','Zebula Bush Lodge 82','Confirm it is not closed or disconnected, then remove. Zero revenue, zero owner stays, five dead months. The single clearest cut.','crit'],
+ ['2','Long Island 51, Dolphin Coast','Intervene or remove. Cannot sell open inventory (zero in May and June, no owner block). A 3-bed unit that should be moving.','crit'],
+ ['3','La Ballito 604, Dolphin Coast','Diagnose then likely remove. Near-zero on a fair-shot basis; rule out reviews and listing health first.','crit'],
+ ['4','Milkwood Drive 39 & Driftwood 5','Re-price now. Largest revenue recovery available: pull base prices into the market and prioritise occupancy over rate.','price'],
+ ['5','Kauai 23 & Mtunzi Park 18','Fix the May over-pricing specifically; both are otherwise healthy.','price'],
+ ['6','Ocean Club 1-bed cluster','Manage as a set, not nine individuals: stagger LTDs, widen min/base spread, accept occupancy is the lever.','soft'],
+ ['7','Disa Close 3 & Zebula Lodge 118','No pricing action. Ring-fence in reporting and have the owner-availability conversation.','owner'],
+];
+const pcol={crit:'var(--crit)',price:'var(--price)',soft:'var(--soft)',owner:'var(--owner)'};
+document.getElementById('priority').innerHTML = priority.map(p=>
+  `<div class="item"><div class="ih">
+    <div class="iname"><span class="tier-dot" style="background:${pcol[p[3]]}"></span>${p[0]}. ${p[1]}</div></div>
+    <div class="why">${p[2]}</div></div>`).join('');
+</script>
+</body>
+</html>
